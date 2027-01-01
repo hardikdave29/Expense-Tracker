@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kharcha">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>Kharcha</title>
+<style>
+:root{--bg:#f4f4f6;--card:#fff;--fg:#17171a;--muted:#66666e;--line:#dcdce2;--accent:#a30000;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#101012;--card:#1b1b1f;--fg:#eee;--muted:#9a9aa2;--line:#2e2e35;--accent:#d93a3a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px -apple-system,system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:24px}
+input,select,button{font:inherit;color:inherit;width:100%;min-width:0;min-height:48px;padding:0 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+form,details{display:flex;flex-direction:column;gap:10px}
+details[open] input,details[open] button{margin-top:10px}
+summary{color:var(--muted);padding:8px 0}
+#amount{font-size:32px;font-weight:700;min-height:64px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+#status{margin:0;color:var(--muted);font-size:14px}
+li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+li div{min-width:0;overflow-wrap:anywhere} li small{display:block;color:var(--muted)}
+li button{width:auto;min-height:36px;font-size:13px}
+ul{list-style:none;margin:0;padding:0}
+</style></head><body>
+<main>
+<h1>Kharcha</h1>
+<p id="status" role="status"></p>
+<form id="form">
+  <input id="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="₹ Amount" required aria-label="Amount">
+  <input id="item" placeholder="Item" required maxlength="120" aria-label="Item">
+  <div class="two"><select id="from" aria-label="From" required></select><select id="category" aria-label="Category" required></select></div>
+  <input id="date" type="date" required aria-label="Date">
+  <button class="primary">Save expense</button>
+</form>
+<button id="sync">Sync now</button>
+<ul id="list"></ul>
+<details id="setup"><summary>Sheet connection</summary>
+  <input id="url" type="url" placeholder="Web app URL (ends in /exec)" aria-label="Web app URL">
+  <input id="key" type="password" placeholder="Password from the script" aria-label="Password">
+  <button id="connect" type="button">Save and connect</button>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let entries=load('entries',[]),config=load('config',{url:'',key:''}),busy=false;
+let options=load('options',{from:['A','H'],category:['Travel','Food','Blinkit','Amazon','Clothes','Family','Recharge','Luxury','Outing','Necessity']});
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+function fill(){for(const id of ['from','category']){const s=$(id),old=s.value||load('last-'+id,'');
+  s.replaceChildren(...options[id].map(o=>new Option(o,o)));if(options[id].includes(old))s.value=old}}
+function status(msg){const n=entries.filter(e=>!e.synced).length;
+  $('status').textContent=msg||(n?n+' waiting to reach your sheet':'Everything is in your sheet')}
+function render(){
+  $('list').replaceChildren(...entries.slice().reverse().slice(0,40).map(e=>{
+    const li=document.createElement('li'),d=document.createElement('div'),s=document.createElement('small');
+    d.textContent='₹'+e.amount+' · '+e.item;
+    s.textContent=e.date+' · '+e.category+' · '+(e.synced?'In sheet':e.error||'Waiting');d.append(s);li.append(d);
+    if(!e.synced){const b=document.createElement('button');b.textContent='Remove';
+      b.onclick=()=>{if(busy||!confirm('Remove this unsent expense?'))return;entries=entries.filter(x=>x.id!==e.id);save('entries',entries);render();status()};li.append(b)}
+    return li}));
+}
+async function sync(){
+  if(busy)return;
+  if(!config.url){status('Saved on phone. Connect your sheet below.');return}
+  if(!navigator.onLine){status('Offline. Your expenses are safe on this phone.');return}
+  busy=true;status('Syncing…');
+  try{
+    const res=await fetch(config.url,{method:'POST',headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({key:config.key,entries:entries.filter(e=>!e.synced)})});
+    const data=await res.json();
+    if(data.error)throw new Error(data.error);
+    for(const r of data.results){const e=entries.find(x=>x.id===r.id);if(e){e.synced=r.ok;e.error=r.error||''}}
+    const pending=entries.filter(e=>!e.synced),done=entries.filter(e=>e.synced).slice(-40);
+    entries=entries.filter(e=>pending.includes(e)||done.includes(e));save('entries',entries);
+    if(data.options&&data.options.from.length&&data.options.category.length){options=data.options;save('options',options);fill()}
+    busy=false;render();status();
+    if(data.results.some(r=>r.ok)&&entries.some(e=>!e.synced&&!e.error))sync();
+  }catch(err){busy=false;status('Not synced: '+err.message)}
+}
+$('form').onsubmit=ev=>{ev.preventDefault();
+  entries.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),date:$('date').value,item:$('item').value.trim(),
+    amount:+$('amount').value,from:$('from').value,category:$('category').value,synced:false});
+  try{save('entries',entries)}catch(e){entries.pop();status('Could not save on this phone');return}
+  save('last-from',$('from').value);save('last-category',$('category').value);
+  $('amount').value='';$('item').value='';render();status('Saved on phone');sync()};
+$('connect').onclick=()=>{config={url:$('url').value.trim(),key:$('key').value};save('config',config);$('setup').open=false;sync()};
+$('sync').onclick=sync;
+addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){$('date').value=today();sync()}});
+$('url').value=config.url;$('key').value=config.key;$('date').value=today();$('setup').open=!config.url;
+fill();render();status();sync();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body></html>
