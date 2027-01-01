@@ -90,7 +90,7 @@ function showSummary(){
   $('summary').replaceChildren(...parts);$('summary').hidden=false;
 }
 function render(){
-  $('list').replaceChildren(...entries.slice().reverse().slice(0,40).map(e=>{
+  $('list').replaceChildren(...entries.filter(e=>!e.synced).reverse().map(e=>{
     const li=document.createElement('li'),d=document.createElement('div'),s=document.createElement('small');
     d.textContent='₹'+e.amount+' · '+e.item;
     s.textContent=e.date+' · '+e.category+' · '+(e.synced?'In sheet':e.error||'Waiting');d.append(s);li.append(d);
