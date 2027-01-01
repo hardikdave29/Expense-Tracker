@@ -1,1 +1,1 @@
-{"name":"Kharcha","short_name":"Kharcha","start_url":"./","display":"standalone","background_color":"#a30000","theme_color":"#a30000","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}
+{"name":"Expense Tracker","short_name":"Expense Tracker","start_url":"./","display":"standalone","background_color":"#00756b","theme_color":"#00756b","icons":[{"src":"icon.png","sizes":"512x512","type":"image/png"}]}

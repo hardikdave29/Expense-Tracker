@@ -3,17 +3,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Kharcha">
+<meta name="apple-mobile-web-app-title" content="Expense Tracker">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="manifest" href="manifest.json">
-<title>Kharcha</title>
+<title>Expense Tracker</title>
 <style>
 :root{--bg:#f4f4f6;--card:#fff;--fg:#17171a;--muted:#66666e;--line:#dcdce2;--accent:#00756b;color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:#101012;--card:#1b1b1f;--fg:#eee;--muted:#9a9aa2;--line:#2e2e35;--accent:#00756b}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px -apple-system,system-ui,sans-serif}
 main{max-width:480px;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:14px}
-h1{margin:0;font-size:24px}
+h1{margin:0;font-size:24px;display:flex;align-items:center;gap:10px}h1 img{border-radius:8px}
 input,select,button{font:inherit;color:inherit;width:100%;min-width:0;min-height:48px;padding:0 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 form,details{display:flex;flex-direction:column;gap:10px}
 details[open] input,details[open] button{margin-top:10px}
@@ -28,7 +28,7 @@ li button{width:auto;min-height:36px;font-size:13px}
 ul{list-style:none;margin:0;padding:0}
 </style></head><body>
 <main>
-<h1>Kharcha</h1>
+<h1><img src="icon.png" alt="" width="36" height="36">Expense Tracker</h1>
 <p id="status" role="status"></p>
 <form id="form">
   <input id="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="₹ Amount" required aria-label="Amount">
