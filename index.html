@@ -26,10 +26,23 @@ li{display:flex;justify-content:space-between;gap:10px;align-items:center;paddin
 li div{min-width:0;overflow-wrap:anywhere} li small{display:block;color:var(--muted)}
 li button{width:auto;min-height:36px;font-size:13px}
 ul{list-style:none;margin:0;padding:0}
+body{background-image:url(bg.png);background-size:120px;min-height:100vh}
+#summary{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+#summary small{color:var(--muted)}
+.row{display:flex;justify-content:space-between;gap:8px}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:#00756b}
+.bar i.over{background:#d93a3a}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tiles div{border:1px solid var(--line);border-radius:10px;padding:8px;min-width:0;overflow-wrap:anywhere}
+.tiles small{display:block}
+#total{background:#00756b;color:#fff;border-radius:16px;padding:14px 16px}
+#total small{display:block}#total b{font-size:34px}
+#asof{display:block;font-size:11px;color:var(--muted);text-align:center}
 </style></head><body>
 <main>
 <h1><img src="icon.png" alt="" width="36" height="36">Expense Tracker</h1>
 <p id="status" role="status"></p>
+<section id="total" hidden><small></small><b></b></section>
 <form id="form">
   <input id="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="₹ Amount" required aria-label="Amount">
   <input id="item" placeholder="Item" required maxlength="120" aria-label="Item">
@@ -39,11 +52,13 @@ ul{list-style:none;margin:0;padding:0}
 </form>
 <button id="sync">Sync now</button>
 <ul id="list"></ul>
+<section id="summary" hidden></section>
 <details id="setup"><summary>Sheet connection</summary>
   <input id="url" type="url" placeholder="Web app URL (ends in /exec)" aria-label="Web app URL">
   <input id="key" type="password" placeholder="Password from the script" aria-label="Password">
   <button id="connect" type="button">Save and connect</button>
 </details>
+<small id="asof"></small>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -56,6 +71,22 @@ function fill(){for(const id of ['from','category']){const s=$(id),old=s.value||
   s.replaceChildren(...options[id].map(o=>new Option(o,o)));if(options[id].includes(old))s.value=old}}
 function status(msg){const n=entries.filter(e=>!e.synced).length;
   $('status').textContent=msg||(n?n+' waiting to reach your sheet':'Everything is in your sheet')}
+function showSummary(){
+  const s=load('summary',null);if(!s||s.month!==new Date().getMonth())return;
+  const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+  if(typeof s.total==='number'){$('total').querySelector('small').textContent='Total this month';
+    $('asof').textContent='as of '+s.at;
+    $('total').querySelector('b').textContent='₹'+s.total.toLocaleString('en-IN');$('total').hidden=false}
+  const parts=[];
+  if(s.travel){const num=v=>+String(v).replace(/,/g,'')||0,spent=num(s.travel.spent),max=num(s.travel.limit);
+    const head=el('div',null,'row'),bar=el('div',null,'bar'),i=el('i',null,spent>max?'over':'');
+    head.append(el('b','Travel'),el('span','₹'+s.travel.spent+' / ₹'+s.travel.limit));
+    i.style.width=(max?Math.min(100,spent/max*100):0)+'%';bar.append(i);parts.push(head,bar)}
+  const tiles=el('div',null,'tiles');
+  for(const k of ['A','B','H','I','CC','C']){const d=el('div');d.append(el('small',k),el('b',k in s.totals?'₹'+s.totals[k]:'–'));tiles.append(d)}
+  parts.push(tiles);
+  $('summary').replaceChildren(...parts);$('summary').hidden=false;
+}
 function render(){
   $('list').replaceChildren(...entries.slice().reverse().slice(0,40).map(e=>{
     const li=document.createElement('li'),d=document.createElement('div'),s=document.createElement('small');
@@ -79,6 +110,7 @@ async function sync(){
     const pending=entries.filter(e=>!e.synced),done=entries.filter(e=>e.synced).slice(-40);
     entries=entries.filter(e=>pending.includes(e)||done.includes(e));save('entries',entries);
     if(data.options&&data.options.from.length&&data.options.category.length){options=data.options;save('options',options);fill()}
+    if(data.summary){save('summary',{...data.summary,at:new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})});showSummary()}
     busy=false;render();status();
     if(data.results.some(r=>r.ok)&&entries.some(e=>!e.synced&&!e.error))sync();
   }catch(err){busy=false;status('Not synced: '+err.message)}
@@ -94,7 +126,7 @@ $('sync').onclick=sync;
 addEventListener('online',sync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){$('date').value=today();sync()}});
 $('url').value=config.url;$('key').value=config.key;$('date').value=today();$('setup').open=!config.url;
-fill();render();status();sync();
+fill();showSummary();render();status();sync();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body></html>
