@@ -47,7 +47,7 @@ body{background-image:url(bg.png);background-size:120px;min-height:100vh}
   <input id="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="₹ Amount" required aria-label="Amount">
   <input id="item" placeholder="Item" required maxlength="120" aria-label="Item">
   <div class="two"><select id="from" aria-label="From" required></select><select id="category" aria-label="Category" required></select></div>
-  <input id="date" type="date" required aria-label="Date">
+  <input id="date" type="hidden">
   <button class="primary">Save expense</button>
 </form>
 <button id="sync">Sync now</button>
@@ -116,7 +116,7 @@ async function sync(){
   }catch(err){busy=false;status('Not synced: '+err.message)}
 }
 $('form').onsubmit=ev=>{ev.preventDefault();
-  entries.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),date:$('date').value,item:$('item').value.trim(),
+  entries.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),date:today(),item:$('item').value.trim(),
     amount:+$('amount').value,from:$('from').value,category:$('category').value,synced:false});
   try{save('entries',entries)}catch(e){entries.pop();status('Could not save on this phone');return}
   save('last-from',$('from').value);save('last-category',$('category').value);
