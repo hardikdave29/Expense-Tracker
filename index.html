@@ -8,8 +8,8 @@
 <link rel="manifest" href="manifest.json">
 <title>Kharcha</title>
 <style>
-:root{--bg:#f4f4f6;--card:#fff;--fg:#17171a;--muted:#66666e;--line:#dcdce2;--accent:#a30000;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--bg:#101012;--card:#1b1b1f;--fg:#eee;--muted:#9a9aa2;--line:#2e2e35;--accent:#d93a3a}}
+:root{--bg:#f4f4f6;--card:#fff;--fg:#17171a;--muted:#66666e;--line:#dcdce2;--accent:#00756b;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#101012;--card:#1b1b1f;--fg:#eee;--muted:#9a9aa2;--line:#2e2e35;--accent:#00756b}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px -apple-system,system-ui,sans-serif}
 main{max-width:480px;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;gap:14px}
@@ -50,7 +50,7 @@ const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 let entries=load('entries',[]),config=load('config',{url:'',key:''}),busy=false;
-let options=load('options',{from:['A','H'],category:['Travel','Food','Blinkit','Amazon','Clothes','Family','Recharge','Luxury','Outing','Necessity']});
+let options=load('options',{from:['A','B','H','I','CC','C'],category:['Travel','Food','Blinkit','Amazon','Clothes','Family','Recharge','Luxury','Outing','Necessity']});
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 function fill(){for(const id of ['from','category']){const s=$(id),old=s.value||load('last-'+id,'');
   s.replaceChildren(...options[id].map(o=>new Option(o,o)));if(options[id].includes(old))s.value=old}}
