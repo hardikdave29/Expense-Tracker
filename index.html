@@ -38,6 +38,7 @@ body{background-image:url(bg.png);background-size:120px;min-height:100vh}
 #total{background:#00756b;color:#fff;border-radius:16px;padding:14px 16px}
 #total small{display:block}#total b{font-size:34px}
 #asof{display:block;font-size:11px;color:var(--muted);text-align:center}
+#logday{font-size:12px;color:var(--muted);text-align:center;margin-top:-6px}
 </style></head><body>
 <main>
 <h1><img src="icon.png" alt="" width="36" height="36">Expense Tracker</h1>
@@ -47,10 +48,10 @@ body{background-image:url(bg.png);background-size:120px;min-height:100vh}
   <input id="amount" type="number" inputmode="decimal" step="0.01" min="0.01" placeholder="₹ Amount" required aria-label="Amount">
   <input id="item" placeholder="Item" required maxlength="120" aria-label="Item">
   <div class="two"><select id="from" aria-label="From" required></select><select id="category" aria-label="Category" required></select></div>
-  <input id="date" type="hidden">
-  <button class="primary">Save expense</button>
+    <button class="primary">Save expense</button>
 </form>
 <button id="sync">Sync now</button>
+<div id="logday"></div>
 <ul id="list"></ul>
 <section id="summary" hidden></section>
 <details id="setup"><summary>Sheet connection</summary>
@@ -71,6 +72,7 @@ function fill(){for(const id of ['from','category']){const s=$(id),old=s.value||
   s.replaceChildren(...options[id].map(o=>new Option(o,o)));if(options[id].includes(old))s.value=old}}
 function status(msg){const n=entries.filter(e=>!e.synced).length;
   $('status').textContent=msg||(n?n+' waiting to reach your sheet':'Everything is in your sheet')}
+function showDay(){$('logday').textContent='Logging for '+today().split('-').reverse().join('-')}
 function showSummary(){
   const s=load('summary',null);if(!s||s.month!==new Date().getMonth())return;
   const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
@@ -116,7 +118,7 @@ async function sync(){
   }catch(err){busy=false;status('Not synced: '+err.message)}
 }
 $('form').onsubmit=ev=>{ev.preventDefault();
-  entries.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),date:today(),item:$('item').value.trim(),
+  entries.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),date:(showDay(),today()),item:$('item').value.trim(),
     amount:+$('amount').value,from:$('from').value,category:$('category').value,synced:false});
   try{save('entries',entries)}catch(e){entries.pop();status('Could not save on this phone');return}
   save('last-from',$('from').value);save('last-category',$('category').value);
@@ -124,8 +126,8 @@ $('form').onsubmit=ev=>{ev.preventDefault();
 $('connect').onclick=()=>{config={url:$('url').value.trim(),key:$('key').value};save('config',config);$('setup').open=false;sync()};
 $('sync').onclick=sync;
 addEventListener('online',sync);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){$('date').value=today();sync()}});
-$('url').value=config.url;$('key').value=config.key;$('date').value=today();$('setup').open=!config.url;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){showDay();sync()}});
+$('url').value=config.url;$('key').value=config.key;showDay();$('setup').open=!config.url;
 fill();showSummary();render();status();sync();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
